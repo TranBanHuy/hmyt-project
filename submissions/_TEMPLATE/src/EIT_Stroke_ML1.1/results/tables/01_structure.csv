@@ -1,0 +1,8 @@
+﻿Mục,Giá trị
+Số record,34
+Số bệnh nhân (đã gộp a/b),28
+Shape tensor (record × kênh × tần số),"(34, 930, 17)"
+Kiểu dữ liệu điện áp,float64
+Khoảng giá trị điện áp,-44.24 đến 27.25
+Số nhãn Classification,3
+Danh sách tần số (Hz),"5, 10, 20, 100, 200, 300, 400, 500, 600, 700, 800, 900, 1000, 1200, 1350, 1700, 2000"

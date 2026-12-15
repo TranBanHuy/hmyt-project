@@ -1,0 +1,35 @@
+﻿Record_Index,NameTag,Patient_ID,Classification,SubClassification,Diagnosis,Removed_0based,Missing_Percent,Outlier_Count,Keep_Record
+0,Subject_01b,Subject_01,healthy,healthy,healthy,,0.0,0,True
+1,Subject_02a,Subject_02,healthy,healthy,healthy,,0.0,0,True
+2,Subject_03b,Subject_03,healthy,healthy,healthy,,0.0,0,True
+3,Subject_04a,Subject_04,healthy,healthy,healthy,,0.0,114,True
+4,Subject_05a,Subject_05,healthy,healthy,healthy,,0.0,0,True
+5,Subject_06a,Subject_06,healthy,healthy,healthy,,0.0,0,True
+6,Subject_07a,Subject_07,healthy,healthy,healthy,,0.0,0,True
+7,Subject_08a,Subject_08,healthy,healthy,healthy,,0.0,0,True
+8,Subject_09a,Subject_09,healthy,healthy,healthy,,0.0,22,True
+9,Subject_10a,Subject_10,healthy,healthy,healthy,,0.0,0,True
+10,Patient_01,Patient_01,ischaemia,small ischaemia,Left Parietal-Temporal Ischaemia,,0.0,176,True
+11,Patient_03,Patient_03,haemorrhage,big haemorrhage,Right pariatal ICH,,0.0,135,True
+12,Patient_04a,Patient_04,ischaemia,big ischaemia,Right pariatal Ischaemia,,0.0,42,True
+13,Patient_04b,Patient_04,ischaemia,big ischaemia,Right pariatal Ischaemia,263;295,0.21505376344086022,18,True
+14,Patient_05,Patient_05,haemorrhage,small haemorrhage,Left basal ganglia ICH,,0.0,14,True
+15,Patient_06a,Patient_06,haemorrhage,big haemorrhage,Right Occipital ICH,,0.0,0,True
+16,Patient_06b,Patient_06,haemorrhage,big haemorrhage,Right Occipital ICH,,0.0,18,True
+17,Patient_09,Patient_09,ischaemia,big ischaemia,Right temporal-occipital Ischaemia,289;349;799,0.3225806451612903,77,True
+18,Patient_11,Patient_11,haemorrhage,big haemorrhage,Massive right frontal ICH,29;59;89;119;127;149;179;310;316;337;377;423;437;449;476;479;509;553;580;581;593;607;689;766;767;779;817;821;830;869;881;882;893;916;923,3.763440860215054,73,True
+19,Patient_12a,Patient_12,ischaemia,small ischaemia,Mild right? Occipital Ischaemia ,,0.0,5,True
+20,Patient_12b,Patient_12,ischaemia,small ischaemia,Mild right? Occipital Ischaemia ,,0.0,16,True
+21,Patient_15,Patient_15,ischaemia,big ischaemia,Left Parietal-occipital Ischaemia,,0.0,11,True
+22,Patient_16,Patient_16,ischaemia,small ischaemia,Right Priato-Occipital Ischaemia,,0.0,0,True
+23,Patient_17,Patient_17,haemorrhage,small haemorrhage,Right Thalamic ICH,25;29;55;59;85;89;115;119;145;149;179;239;449;475;479;505;509;689;779;869,2.1505376344086025,27,True
+24,Patient_18,Patient_18,ischaemia,small ischaemia,Left temporal Ischaemia,,0.0,4,True
+25,Patient_19a,Patient_19,ischaemia,big ischaemia,Right temoral - frontal Ischaemia,28;58;88;118;148;209;231;384;419;478;508;719;809,1.3978494623655915,21,True
+26,Patient_19b,Patient_19,ischaemia,big ischaemia,Right temoral - frontal Ischaemia,,0.0,56,True
+27,Patient_20,Patient_20,haemorrhage,small haemorrhage,Left Occipital-Pariatal ICH,,0.0,0,True
+28,Patient_23a,Patient_23,haemorrhage,big haemorrhage,Right frontal ICH,28;29;58;59;88;89;118;119;148;149;179;209;231;384;419;449;478;479;508;509;689;719;779;809;869,2.6881720430107525,27,True
+29,Patient_23b,Patient_23,haemorrhage,big haemorrhage,Right frontal ICH,,0.0,3,True
+30,Patient_24,Patient_24,haemorrhage,big haemorrhage,Left temporal ICH,28;58;88;118;148;178;208;209;418;419;448;478;508;688;718;719;778;808;809;868,2.1505376344086025,37,True
+31,Patient_25a,Patient_25,ischaemia,big ischaemia,Left Temporal Ischaemia,21;25;29;51;55;59;81;85;89;111;115;119;141;145;149;179;231;239;258;263;288;295;384;389;449;471;475;479;501;505;509;527;689;742;745;779;831;869,4.086021505376344,5,True
+32,Patient_25b,Patient_25,ischaemia,big ischaemia,Left Temporal Ischaemia,28;58;88;118;148;209;263;295;419;478;508;719;809,1.3978494623655915,0,True
+33,Patient_26,Patient_26,ischaemia,big ischaemia,Right Temporal Ischaemia,231;384,0.21505376344086022,35,True

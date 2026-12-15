@@ -1,7 +1,9 @@
 {
-  "topic_slug": "REPLACE_VOI_SLUG_DE_TAI",
-  "topic_id": "REPLACE_VOI_MA_DE_TAI_VD_3.4",
-  "group_code": "REPLACE_VOI_MA_NHOM_VD_nhom07",
-  "members": ["MSSV1", "MSSV2", "MSSV3"],
-  "submitted_at": "YYYY-MM-DD"
-}
+  "topic_slug": "EIT_STROKE",
+  "topic_id": "0",
+  "group_code": "nhom11",
+  "members": ["202414844", "202414840"],
+  "submitted_at": "2026-12-15",
+  "milestone": "m4",
+  "repo_link_optional": "https://github.com/TranBanHuy/hmyt-project/tree/EIT_SROKE_N11"
+  }

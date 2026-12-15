@@ -1,0 +1,29 @@
+﻿Patient_ID,Classification,SubClassification,Diagnosis,So_record,Cử_động_hoặc_nói,Trở_kháng_tiếp_xúc_xấu,Vị_trí_sâu,Gần_bề_mặt,Missing_max
+Patient_01,ischaemia,small ischaemia,Left Parietal-Temporal Ischaemia,1,True,False,False,True,0.0
+Patient_03,haemorrhage,big haemorrhage,Right pariatal ICH,1,False,True,False,False,0.0
+Patient_04,ischaemia,big ischaemia,Right pariatal Ischaemia,2,False,True,False,False,0.21505376344086022
+Patient_05,haemorrhage,small haemorrhage,Left basal ganglia ICH,1,True,False,True,False,0.0
+Patient_06,haemorrhage,big haemorrhage,Right Occipital ICH,2,True,False,False,False,0.0
+Patient_09,ischaemia,big ischaemia,Right temporal-occipital Ischaemia,1,False,True,False,False,0.3225806451612903
+Patient_11,haemorrhage,big haemorrhage,Massive right frontal ICH,1,False,False,False,False,3.763440860215054
+Patient_12,ischaemia,small ischaemia,Mild right? Occipital Ischaemia ,2,True,False,False,False,0.0
+Patient_15,ischaemia,big ischaemia,Left Parietal-occipital Ischaemia,1,False,False,False,False,0.0
+Patient_16,ischaemia,small ischaemia,Right Priato-Occipital Ischaemia,1,True,False,False,False,0.0
+Patient_17,haemorrhage,small haemorrhage,Right Thalamic ICH,1,False,False,True,False,2.1505376344086025
+Patient_18,ischaemia,small ischaemia,Left temporal Ischaemia,1,False,False,True,False,0.0
+Patient_19,ischaemia,big ischaemia,Right temoral - frontal Ischaemia,2,False,False,False,False,1.3978494623655915
+Patient_20,haemorrhage,small haemorrhage,Left Occipital-Pariatal ICH,1,False,False,False,False,0.0
+Patient_23,haemorrhage,big haemorrhage,Right frontal ICH,2,False,False,False,True,2.6881720430107525
+Patient_24,haemorrhage,big haemorrhage,Left temporal ICH,1,False,False,False,False,2.1505376344086025
+Patient_25,ischaemia,big ischaemia,Left Temporal Ischaemia,2,False,False,False,True,4.086021505376344
+Patient_26,ischaemia,big ischaemia,Right Temporal Ischaemia,1,False,False,False,True,0.21505376344086022
+Subject_01,healthy,healthy,healthy,1,False,False,False,False,0.0
+Subject_02,healthy,healthy,healthy,1,False,False,False,False,0.0
+Subject_03,healthy,healthy,healthy,1,False,False,False,False,0.0
+Subject_04,healthy,healthy,healthy,1,False,False,False,False,0.0
+Subject_05,healthy,healthy,healthy,1,False,False,False,False,0.0
+Subject_06,healthy,healthy,healthy,1,False,False,False,False,0.0
+Subject_07,healthy,healthy,healthy,1,False,False,False,False,0.0
+Subject_08,healthy,healthy,healthy,1,False,False,False,False,0.0
+Subject_09,healthy,healthy,healthy,1,False,False,False,False,0.0
+Subject_10,healthy,healthy,healthy,1,False,False,False,False,0.0
