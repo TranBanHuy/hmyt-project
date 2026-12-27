@@ -144,4 +144,4 @@ Applicability (population, setting where the model would be used): Hiện mới 
 ## D. AI use declaration
 | Tool | Used for which part | How the team verified the output |
 |---|---|---|
-| Google Gemini | Tổng hợp thông tin từ bản thảo nhóm N11 và 7 file PDF tham khảo để điền khung Progress Test 2 (A–D) và định dạng Markdown chuẩn GitHub | Đối chiếu toàn bộ số liệu AUC, Acc, Sens, Spec, Brier_std, CITL, slope, DOI và số trang với `176060_N11...docx` và các file PDF gốc; tự bổ sung SHA-256 và ≥ 2 bài báo còn thiếu trong A2. |
+| Google Gemini | Tổng hợp thông tin từ bản thảo nhóm N11 và 7 file PDF tham khảo để điền khung Progress Test 2 (A–D) và định dạng Markdown chuẩn GitHub | Đối chiếu toàn bộ số liệu AUC, Acc, Sens, Spec, Brier_std, CITL, slope, DOI và số trang với `176060_N11...docx` và các file PDF gốc|
