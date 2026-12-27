@@ -1,0 +1,147 @@
+# Progress Test 2 — N11 — EIT_Stroke_ML
+
+- Fork:
+- Members (student ID or alias) and roles:
+  - **Ngo Duc Hoang** (`2414840`, `hoang.nd2414840@sis.hust.edu.vn`): EDA, xây dựng pipeline tiền xử lý dữ liệu EIT và triển khai mô hình ML.
+  - **Tran Anh Huy** (`2414844`, `huy.ta2414844@sis.hust.edu.vn`): Triển khai ML, tổng quan tài liệu, kiểm định thống kê (`max-T`), hiệu chuẩn xác suất, DCA và soạn báo cáo IEEE.
+
+## A. Literature review and research gaps
+
+### A1. Search strategy
+| Source (PubMed, Scopus, IEEE Xplore, Google Scholar…) | Keywords / query | Year range | No. of hits | No. kept |
+|---|---|---|---|---|
+| IEEE Xplore | `("electrical impedance tomography" OR EIT) AND stroke AND ("deep learning" OR "neural network" OR classification)` | 2016–2026 | `<TODO>` | `<TODO>` |
+| PubMed / PMC | `("electrical impedance tomography"[Title/Abstract]) AND (stroke OR ischaemic OR haemorrhagic) AND ("machine learning" OR SVM)` | 2012–2026 | `<TODO>` | `<TODO>` |
+| Google Scholar | `allintitle: "electrical impedance tomography" stroke ("machine learning" OR "deep neural networks")` | 2016–2026 | `<TODO>` | `<TODO>` |
+| Scopus | `TITLE-ABS-KEY("electrical impedance tomography" AND stroke AND ("multi-frequency" OR "classification"))` | 2016–2026 | `<TODO>` | `<TODO>` |
+
+Inclusion / exclusion criteria:
+- **Inclusion:** Bài báo tiếng Anh có bình duyệt (ưu tiên Q1/Q2 trong 3–5 năm gần đây), tập trung vào phân loại đột quỵ (thiếu máu cục bộ vs. xuất huyết hoặc khỏe mạnh vs. đột quỵ), tái tạo ảnh EIT bằng ML/DL hoặc bằng chứng lâm sàng chẩn đoán đột quỵ trước viện.
+- **Exclusion:** Bài không có dữ liệu định lượng thực nghiệm, chỉ mô phỏng vật lý không gắn bài toán chẩn đoán/tái tạo EIT, bài trùng lặp hoặc preprint chưa qua bình duyệt (không tính vào chỉ tiêu 10 bài chính).
+
+### A2. Literature matrix (≥ 10 papers, preferably from the last 3–5 years)
+| # | Paper (authors, year) | DOI / link | Dataset (n, source) | Method | Main result (metric, value) | External validation? (yes / no) | Main limitation |
+|---|---|---|---|---|---|---|---|
+| 1 | Wei, Lee, & Choi (2026) | `10.1109/TMAG.2026.3745433` | UCL MF-EIT (Goren et al.): 33 đối tượng (22 đột quỵ dùng cho phân loại nhị phân, loại Patient 10), 930 kênh × 17 tần số | DNN (2–7 lớp FC, 256–512 nút, ReLU, dropout 0.2, Adam) + hiệu chỉnh offset + thay thế điện cực lân cận | Acc `87.8 ± 11.4%`, Sens `83.9 ± 22.1%`, Spec `93.3 ± 14.9%` (Nearby Replacement D); Raw D: `79.0 ± 8.6%` | no | Cỡ mẫu nhỏ (n=22); chọn kiến trúc trực tiếp trên 5 outer folds (thiếu nested CV); không kiểm định calibration/DCA. |
+| 2 | McDermott et al. (2020) | `10.1088/1361-6579/ab9e54` | UCL MF-EIT: 28 bệnh nhân (34 bản ghi) tái tạo trên 18 CT mesh → 612 mẫu người + 13,122 mẫu mô phỏng | MFSD-EIT (5–100 Hz) + GMI (8 đặc trưng) + RBF-SVM (10-fold nested CV) | Bleed vs. Clot: Acc `85%`, Sens `90%`, Spec `77%`; Normal vs. Lesion: Acc `77%` | no | Không nêu rõ gom nhóm theo bệnh nhân khi nhân bản qua 18 mesh; SNR người thấp (~48 dB); nhạy với sai lệch vị trí điện cực ±5 mm. |
+| 3 | Candiani & Santacesaria (2021) | `arXiv:2011.02852v2` | Mô hình đầu 3D tổng hợp 3 lớp (32 điện cực): 40,000 train, 14 bộ test × 5,000 | FCNN (992-7-1) và 1D-CNN | FCNN single ball: `96.73%` (train), `95.27%` (noise `1e-2`); 1D-CNN: `81.81–84.70%` | no | Hoàn toàn dữ liệu mô phỏng (chưa kiểm chứng người); bỏ qua lớp CSF dẫn điện cao; không có XAI/calibration. |
+| 4 | Taghizadeh et al. (2020) | `10.1016/j.cma.2020.112959` | Mô phỏng 2D (8 điện cực) + dữ liệu cắt ngang chân phải người (1 đối tượng) | Nghịch đảo Bayes (PDE Poisson-Boltzmann + DRAM MCMC) | Độ dẫn điện cơ chân: `0.07 S/m`, 95% CI `[0.03, 0.10]` | no | Chi phí tính toán lớn; giả thiết DC/tần số thấp; chưa thử nghiệm trên não hoặc đột quỵ. |
+| 5 | Martin & Choi (2017) | `10.1371/journal.pone.0188993` | 2,000 mẫu mô phỏng 2D + phantom 16 điện cực + 1 mẫu phổi người khỏe | Hybrid Gauss-Newton + RBF-ANN | Sim: PE `2.14 ± 1.13%`; Phantom có nhiễu: PE `1.47% / 2.06%`, thời gian `91–95 ms` | no | Trước 2020; giả thiết 2D; chưa có dữ liệu bệnh nhân đột quỵ. |
+| 6 | Martin & Choi (2016) | `10.1109/TMAG.2015.2488901` | Lưới 2D mô phỏng + phantom 16 điện cực (2 mục tiêu trụ) | ANN huấn luyện bằng PSO so với backpropagation | Sim elip: PE `2.91%`, `\|ΔRES\|` `3.16%`; Phantom T1 PE `0.20%` | no | Trước 2020; chỉ kiểm thử trên phantom 2D; nhạy với nhiễu biên. |
+| 7 | Walter et al. (2012) | `10.1016/S1474-4422(12)70057-1` | RCT tại Univ. Hospital Saarland, Đức: n=100 (53 MSU, 47 control) | Mobile Stroke Unit (CT di động + lab tại chỗ) vs. quy trình bệnh viện | Thời gian báo động đến quyết định điều trị: `35 phút` (IQR 31–39) vs. `76 phút` (63–94), `p<0.0001` | no | Trước 2020; đơn trung tâm, dừng sớm ở n=100; chi phí thiết bị cao (~€300,000). |
+| 8 | Goren et al. (2018) | `10.1038/sdata.2018.112` | Tập dữ liệu mở HASU/UCLH: 34 bản ghi từ 28 đối tượng (10 khỏe, 10 thiếu máu, 8 xuất huyết) | Bộ dữ liệu gốc (ScouseTom, 32 điện cực + 1 ref, 17 tần số 5–2000 Hz) | Cung cấp dữ liệu chuẩn hóa 930 kênh × 17 tần số kèm nhãn CT/MRI | no | Cỡ mẫu nhỏ; dữ liệu công khai là bản trung bình theo phiên (không phải frame thô); thiếu biến tuổi/giới tính và chuẩn hóa điện cực tham chiếu. |
+| 9 | `<TODO: bổ sung bài 9>` | | | | | | |
+| 10 | `<TODO: bổ sung bài 10>` | | | | | | |
+
+### A3. Research gaps
+| ID | Gap (1–2 sentences) | Evidence (# in A2) | How your project addresses it |
+|---|---|---|---|
+| G1 | Trên cỡ mẫu nhỏ (18–28 bệnh nhân), các nghiên cứu trước dễ bị rò rỉ dữ liệu giữa các bản ghi lặp lại/mesh nhân bản và thiên lệch chọn mô hình khi tối ưu siêu tham số ngay trên outer folds. | #1, #2 | Áp dụng chia tập nghiêm ngặt theo **cấp bệnh nhân** (4-fold × 10 lần lặp và 5-fold nested CV), đóng gói toàn bộ bước biến đổi trong `EITFeatureBuilder` chỉ fit trên tập train, và kiểm định chọn mô hình tốt nhất bằng **max-T permutation test** (100 lần hoán vị). |
+| G2 | Vị trí điện cực tham chiếu không đồng nhất (Middle vs. Left/Right) tạo ra nhiễu hệ thống lớn làm lệch biên độ điện áp giữa nhóm khỏe và nhóm đột quỵ, chưa được kiểm soát trong các nghiên cứu trước. | #1, #2, #3, #8 | Phát hiện confounding này trong EDA (5/18 bệnh nhân đột quỵ dùng tham chiếu bên, 10/10 khỏe dùng tham chiếu giữa), tách đánh giá trên tập con `A_mid` (n=23) / `B_mid` (n=13) và thiết kế đặc trưng bất biến tham chiếu (`refdiff`, `region_c`, `chan_c`). |
+| G3 | Các nghiên cứu phân loại EIT đột quỵ hầu như không đánh giá hiệu chuẩn xác suất (calibration), lợi ích ròng lâm sàng (DCA) hay tính giải thích (XAI), dẫn đến rủi ro khi chọn ngưỡng phân loại cho bài toán có chi phí FN cao hơn nhiều so với FP. | #1, #2, #3, #4, #5, #6 | Đánh giá đầy đủ standardized Brier score, CITL, calibration slope và vẽ đường cong DCA cho cả biến thể unweighted và `class_weight='balanced'` theo chuẩn báo cáo TRIPOD+AI. |
+
+### A4. PROBAST+AI appraisal of the most important paper in A2
+Paper #: `#1` (Wei, Lee, & Choi, 2026) · Why this paper: Nghiên cứu benchmark dùng DNN đạt độ chính xác công bố cao nhất (`87.8 ± 11.4%`) trực tiếp trên cùng tập dữ liệu UCL MF-EIT (Goren et al.) cho bài toán phân biệt thiếu máu cục bộ và xuất huyết não.
+
+| Domain | Risk of bias (low / high / unclear) | Justification (quote or page number in the paper) |
+|---|---|---|
+| Participants and data sources | high / unclear | Cỡ mẫu nhỏ (22 bệnh nhân đột quỵ, loại Patient 10), dữ liệu thứ cấp đơn trung tâm UCLH, không báo cáo phân bố tuổi/giới tính và không phân tầng theo vị trí điện cực tham chiếu. |
+| Predictors | unclear / high | Thay thế điện cực lân cận (nearby-electrode replacement) tạo tương quan giữa các kênh gần nhau và dùng frame thô (3–60 frame/bệnh nhân) mà không tách hiệu ứng offset từ điện cực tham chiếu bên. |
+| Outcome | low | Nhãn chẩn đoán lâm sàng được xác nhận bằng hình ảnh học thần kinh (CT/MRI) từ bộ dữ liệu gốc Goren et al. (#8), độc lập với đầu vào EIT. |
+| Analysis | high | Chọn kiến trúc tốt nhất (2–7 lớp ẩn, dropout 0.2, chiến lược lọc kênh) trực tiếp trên 5 outer folds mà không có vòng chọn mô hình nội bộ (nested CV); không báo cáo AUC, calibration hay DCA. (Table 3, p. 4) |
+
+Applicability to your team's problem: Cao về mặt lâm sàng và bộ dữ liệu (cùng quần thể đột quỵ UCLH và cùng tín hiệu MF-EIT 930 kênh × 17 tần số), nhưng không thể so sánh trực tiếp con số `87.8%` do dữ liệu công khai của Goren et al. là bản trung bình theo phiên chứ không phải frame thô, đồng thời kết quả bị thổi phồng do thiếu nested CV.
+
+## B. Results and timeline
+
+### B1. Current results
+| Model | Evaluation set (split method, n) | Main metric (value, 95% CI if available) | Secondary metrics | Source of numbers (file / notebook / W&B) |
+|---|---|---|---|---|
+| Baseline 1 (Milestone 2): `LR + refdiff` (Task B, cố định) | `B_all`, patient-level 5-fold CV (×5 lặp), `n = 18` | AUC `0.570` (Acc 95% CI: `39%–77%`) | Acc `58.3 ± 26.5%`, Sens `48.0 ± 48.4%`, Spec `66.0 ± 36.6%` | `176060_N11...docx`, Table VII (`results/`) |
+| Baseline 1 (Milestone 2): `LR + refdiff` (Task B, 4-fold) | `B_all`, 10× 4-fold patient-stratified CV, `n = 18` | AUC `0.626 ± 0.087` | BalAcc `0.633`, Sens `0.575`, Spec `0.690` | `176060_N11...docx`, Table V |
+| Proposed model (Milestone 3): `RF + spectrum` (Task B, top grid) | `B_all`, 10× 4-fold CV, `n = 18` | AUC `0.804 ± 0.040` (`p_maxT = 0.218`) | BalAcc `0.671`, Sens `0.663`, Spec `0.680` | `176060_N11...docx`, Tables V–VI |
+| Proposed model (Milestone 3): `ELM + refdiff` (Task B, midline) | `B_mid`, 10× 4-fold CV, `n = 13` | AUC `0.838 ± 0.041` (`p_maxT = 0.277`) | BalAcc `0.741`, Sens `0.720`, Spec `0.763` | `176060_N11...docx`, Tables V–VI |
+| Proposed model (Milestone 3): `SVM_RBF + spectrum` (Task A) | `A_all`, 10× 4-fold CV, `n = 28` | AUC `0.720 ± 0.061` (`p_maxT = 0.168`) | BalAcc `0.650`, Sens `0.400`, Spec `0.900` | `176060_N11...docx`, Tables V–VI |
+| Proposed model (Milestone 3): `LR + chan_c` (Task A, midline) | `A_mid`, 10× 4-fold CV, `n = 23` | AUC `0.751 ± 0.050` (`p_maxT = 0.089`) | BalAcc `0.720`, Sens `0.631`, Spec `0.810` | `176060_N11...docx`, Tables V–VI |
+| Nested CV pipeline (tự động chọn cấu hình, Task B) | `B_all`, 5-fold nested CV (5×3), `n = 18` | AUC `0.485` | Acc `47.3 ± 26.1%`, Sens `50.0 ± 42.4%`, Spec `44.0 ± 37.6%` | `176060_N11...docx`, Table VII |
+
+### B2. Ablation (Milestone 3)
+| Configuration (component removed / changed) | Main metric | Difference vs full model | Source |
+|---|---|---|---|
+| **Reference control (Task A):** `A_all` (28 BN) → `A_mid` (loại 5 BN tham chiếu bên), `LR + chan_c` | AUC `0.714 → 0.751` | `+0.037` AUC (`p_maxT: 0.168 → 0.089`) | `176060_N11...docx`, Tables V–VI |
+| **Reference control (Task B):** `B_all` (18 BN) → `B_mid` (13 BN), `LR + refdiff` (5-fold CV) | Acc `58.3% → 78.7%` (AUC `0.570 → 0.870`) | `+20.4%` Acc (`+0.300` AUC) | `176060_N11...docx`, Table VII |
+| **Selection bias check (Task B):** `optimistic spectrum+RF` → `Nested CV pipeline` (`B_all`) | Acc `66.7% → 47.3%` (AUC `0.809 → 0.485`) | `−19.4%` Acc (`−0.324` AUC) | `176060_N11...docx`, Table VII |
+| **Class weighting (Task A):** `LR + refdiff` unweighted → `class_weight='balanced'` | Brier_std `−0.028 → −0.097` (CITL `0.028 → 0.584`) | `−0.069` Brier_std (lệch hiệu chuẩn nặng) | `176060_N11...docx`, Table VIII |
+| **Feature representation (Task A, `A_mid`):** `chan_c + LR` → `region_c + LR` | AUC `0.751 → 0.50` | `−0.251` AUC | `176060_N11...docx`, Fig. 13 |
+
+### B3. Comparison with the literature
+So sánh B1 với hai nghiên cứu chính trên cùng tập UCL MF-EIT:
+- **Wei, Lee, & Choi (#1):** Báo cáo `87.8 ± 11.4%` accuracy (thay thế kênh lân cận) và `79.0 ± 8.6%` (dữ liệu thô). Trên `B_all` (`n = 18`), N11 đạt `58.3 ± 26.5%` với `LR + refdiff` cố định và `47.3 ± 26.1%` với nested CV.
+- **McDermott et al. (#2):** Báo cáo `85.0%` accuracy (`90%` sens, `77%` spec ở bản 2020) cho bài toán phân biệt xuất huyết vs. thiếu máu.
+
+Các điểm làm cho phép so sánh **không công bằng (unfair)**:
+- **Different dataset / input format:** Wei et al. sử dụng 3–60 frame thô trên mỗi bệnh nhân (22 bệnh nhân đột quỵ), còn bản công khai Goren et al. mà N11 dùng chỉ có bản trung bình theo phiên trên 18 bệnh nhân đột quỵ.
+- **Different split protocol:** Wei et al. chọn độ sâu mạng/siêu tham số trực tiếp trên 5 outer folds không có nested CV; McDermott et al. (2020) nhân bản 34 bản ghi qua 18 CT mesh mà không nêu rõ kiểm soát gom nhóm bệnh nhân.
+- **Different metric & confounding control:** Các bài trước chủ yếu báo cáo Accuracy/Sens/Spec và không kiểm soát vị trí điện cực tham chiếu bên, cũng không thực hiện kiểm định hoán vị `max-T` hay calibration/DCA như N11.
+
+### B4. Timeline to completion
+| Task | Owner (student ID / role) | Milestone (M3 week 10 · M4 week 12 · Final week 15) | Planned date | Status (Not started / In progress / Done + evidence) |
+|---|---|---|---|---|
+| Hoàn tất EDA, phát hiện confounding tham chiếu & lọc 5 kênh nhiễu | Ngo Duc Hoang (`2414840`) | M2 / M3 | `<TODO>` | Done (`01_eda.ipynb`, Tables I–IV) |
+| Chạy lưới 25 cấu hình (10× 4-fold CV), `max-T` và 5-fold nested CV | Tran Anh Huy (`2414844`) | M3 week 10 | `<TODO>` | Done (`results/`, Tables V–VII) |
+| Đánh giá calibration (Brier_std, CITL, slope) và DCA | Tran Anh Huy (`2414844`) | M3 week 10 | `<TODO>` | Done (`05_calibration_dca.ipynb`, Table VIII) |
+| Bổ sung đủ ≥10 bài Q1/Q2 trong A2, thống nhất DOI/năm của Wei & McDermott | Cả nhóm N11 | M4 week 12 | `<TODO>` | In progress (hiện có 8 bài) |
+| Tính checksum SHA-256 dữ liệu gốc, đẩy code lên branch `gd5-proposed-model` | Ngo Duc Hoang (`2414840`) | M4 week 12 | `<TODO>` | In progress |
+| Hoàn thiện báo cáo IEEE, slide thuyết trình và kiểm tra checklist TRIPOD+AI | Cả nhóm N11 | Final week 15 | `<TODO>` | Not started |
+
+### B5. Risks / blockers / questions for the instructor
+- **Cỡ mẫu nhỏ (`n = 28`, chỉ `8` ca xuất huyết):** Khoảng tin cậy rộng `±20–30%` và không có cấu hình nào đạt `p_maxT < 0.05` (`0.089`–`0.277`). Kết quả `B_mid` (`n = 13`) là phân tích hậu kiểm chỉ mang tính gợi mở giả thuyết.
+- **Thiếu dữ liệu frame thô và biến nhân khẩu học:** Không thể tái lập chính xác đầu vào frame-level của Wei et al. hoặc kiểm tra thiên lệch theo tuổi/giới tính.
+- **Câu hỏi gửi giảng viên:** Với bài toán chỉ có 28 bệnh nhân và kết quả âm tính sau kiểm định `max-T`, nhóm có nên giữ `LR + chan_c` (và báo cáo âm tính trung thực kèm phân tích confounding/calibration) làm đóng góp chính cho M4 và Final, thay vì cố thử mô hình sâu hơn dễ overfit không?
+
+## C. Self-assessment against the FAIR, TRIPOD+AI, PROBAST+AI appendix
+
+### C1. FAIR — data
+| Item | Answer | Evidence |
+|---|---|---|
+| Source, version, download date; checksum of the training file | Bộ dữ liệu mở UCLH HASU của Goren et al. (2018), Zenodo DOI `10.5281/zenodo.1199523`. Gồm `EITDATA.json`, `EITSETTINGS.json`, `EIT_Patient_Summary.csv`. `<TODO: ngày tải & SHA-256>` | `data/raw/`, `data/processed/eit_clean.npz` |
+| Licence / DUA; basis for being allowed to use the data | Dữ liệu công khai trên *Scientific Data* (Nature) / Zenodo phục vụ nghiên cứu thứ cấp; miễn chấp thuận đạo đức bổ sung vì không tuyển mới bệnh nhân. | Ethics and privacy statement, `176060_N11...docx` |
+| Datasheet: population, inclusion/exclusion criteria, variable definitions and units, limitations | 28 đối tượng (10 khỏe, 10 thiếu máu, 8 xuất huyết; 34 bản ghi), 930 kênh × 17 tần số (5–2000 Hz), điện áp chuẩn hóa float64 (`−44.24` đến `+27.25`). Thiếu tuổi/giới tính; cột `Stroke to EIT Interval` không đồng nhất định dạng text. | Section II.A, Tables I–II, Section IV.E |
+| No patient identifiers | Dữ liệu đã ẩn danh hoàn toàn (chỉ dùng mã `Subject_01b`, `Patient_01`...); không chứa tên, ngày sinh hay thông tin định danh. | Section II.B, Ethics statement |
+
+### C2. Reporting guideline
+- Your research question: Khi loại bỏ hoàn toàn rò rỉ dữ liệu theo cấp bệnh nhân và kiểm soát nhiễu vị trí điện cực tham chiếu, các mô hình ML rút gọn trên phổ MF-EIT có phân biệt được khỏe mạnh vs. đột quỵ (`Task A`) và thiếu máu vs. xuất huyết (`Task B`) vượt mức ngẫu nhiên hay không, và xác suất dự đoán có được hiệu chuẩn tốt cho lâm sàng không?
+- Matching reporting guideline (TRIPOD+AI / STARD-AI / DECIDE-AI) and why (Appendix §3.2): **TRIPOD+AI (2024)** (Collins et al., *BMJ* 385:e078378), vì dự án phát triển và đánh giá nội bộ mô hình dự đoán chẩn đoán lâm sàng bằng học máy trên dữ liệu bảng/phổ y sinh.
+- Checklist items met / total; items still missing: Đã đáp ứng phần cốt lõi (mục tiêu, dữ liệu, tiền xử lý chống rò rỉ, AUC, calibration, DCA, hạn chế, mã nguồn/đạo đức). Còn thiếu: (i) bảng tick đủ từng mục TRIPOD+AI trong repo, (ii) biến nhân khẩu học (không có trong dữ liệu gốc), (iii) 95% CI cho toàn bộ AUC/Brier/Slope, (iv) kiểm định ngoài.
+- Outcome, label, prediction time T0, variables available at T0:
+  - Outcome / label: Chẩn đoán lâm sàng xác nhận bằng CT/MRI (`healthy` vs. `stroke` cho Task A; `ischaemia` vs. `haemorrhage` cho Task B).
+  - Prediction time T0: Thời điểm thực hiện phép đo MF-EIT tại đơn vị cấp cứu đột quỵ (sau khởi phát từ ~24 giờ đến >6 ngày trong cột `Stroke to EIT Interval`).
+  - Variables available at T0: Ma trận điện áp biên EIT `930 kênh × 17 tần số` (lọc còn 901 kênh sạch) và thông tin vị trí điện cực tham chiếu (chỉ dùng để kiểm soát confounding, loại số lượng kênh thiếu khỏi đặc trưng).
+
+### C3. PROBAST+AI — self-appraisal of your project
+| Domain | Risk of bias (low / high / unclear) | Evidence in the repo (file, line) | What you will do to reduce the risk |
+|---|---|---|---|
+| Participants and data sources | high | `data/raw/EIT_Patient_Summary.csv`, `01_eda.ipynb` (n=28, đơn trung tâm, thiếu tuổi/giới tính, 5 BN tham chiếu bên) | Đã tách đánh giá `A_mid`/`B_mid`; hướng tới thu thập đoàn hệ đa trung tâm chuẩn hóa tham chiếu giữa (`Middle`). |
+| Predictors | low–unclear | `src/*.py` (`EITFeatureBuilder`, lọc 5 kênh nhiễu 231, 263, 295, 562, 566 theo ngưỡng `≥5` bản ghi) | Giữ quy tắc lọc độc lập nhãn; kiểm chứng phần cứng nguyên nhân 5 kênh nhiễu ở bước tiếp theo. |
+| Outcome (watch for incorporation bias) | low | Nhãn từ CT/MRI gốc Goren et al. (độc lập với tín hiệu EIT); loại biến số kênh thiếu khỏi feature để tránh leakage nhãn | Duy trì tách biệt tuyệt đối giữa metadata/nhãn và đầu vào mô hình. |
+| Analysis (patient-level split, fit on train only, sample size, missing data) | low (leakage) / high (sample size) | `cv_folds.csv`, `01_eda.ipynb`–`05_calibration_dca.ipynb`, `seed = 42` | Tiếp tục dùng regularization mạnh, báo cáo 95% CI rộng và giữ kết luận thận trọng (không over-claim). |
+
+Applicability (population, setting where the model would be used): Hiện mới phù hợp làm **benchmark phương pháp luận** cho nghiên cứu phân loại đột quỵ bằng MF-EIT; chưa đủ điều kiện triển khai lâm sàng tiền viện do cỡ mẫu nhỏ, hiệu chuẩn kém (`Brier_std` âm ở `A_all` và `B_all`) và lợi ích ròng DCA không vượt chiến lược "treat all" ở ngưỡng thấp `p_t < 0.40`.
+
+### C4. Quick checklist (Appendix §7)
+| Item | Met / Not yet | Evidence |
+|---|---|---|
+| Datasheet | Met (cần tách file riêng) | Tables I–II & Section II.A trong `176060_N11...docx` |
+| Data version + checksum | Not yet | Có DOI Zenodo, thiếu file lưu mã SHA-256 |
+| No identifiers; basis for data use | Met | Ethics statement, `176060_N11...docx` |
+| Correct reporting guideline + completed checklist | Not yet | Đã chọn TRIPOD+AI nhưng chưa đính kèm bảng tick đủ từng mục |
+| Outcome, label, T0 defined | Met | Mục C2 ở trên & Section I.A |
+| Patient-level split; preprocessing fit on train only | Met | `EITFeatureBuilder`, `cv_folds.csv`, assert không trùng ID |
+| Logistic regression baseline (or a suitable baseline, with reason) | Met | `LR` (`C = 0.3`) trên `refdiff` và `chan_c` |
+| AUC + calibration (curve, in-the-large, slope) + Brier, with 95% CI | Not yet (thiếu 95% CI) | Table VIII & Fig. 17 đã có đủ AUC, curve, CITL, slope, Brier_std |
+| Is the sample size sufficient; applicability limits | Met | Kết luận nêu rõ `n = 28` chưa đủ chứng minh thống kê |
+
+## D. AI use declaration
+| Tool | Used for which part | How the team verified the output |
+|---|---|---|
+| Google Gemini | Tổng hợp thông tin từ bản thảo nhóm N11 và 7 file PDF tham khảo để điền khung Progress Test 2 (A–D) và định dạng Markdown chuẩn GitHub | Đối chiếu toàn bộ số liệu AUC, Acc, Sens, Spec, Brier_std, CITL, slope, DOI và số trang với `176060_N11...docx` và các file PDF gốc; tự bổ sung SHA-256 và ≥ 2 bài báo còn thiếu trong A2. |
