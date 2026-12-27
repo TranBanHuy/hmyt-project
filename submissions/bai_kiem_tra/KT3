@@ -1,0 +1,253 @@
+# Bài kiểm tra lần 3 — N11 — EIT_Stroke_ML
+- Thành viên (MSSV hoặc alias) và vai trò:
+  - `2414840` (Thành viên 1): EDA, tiền xử lý dữ liệu EIT, pipeline ML & quản lý dữ liệu (`Data Steward`).
+  - `2414844` (Thành viên 2): tổng quan tài liệu, kiểm định thống kê (`max-T`), hiệu chuẩn xác suất, DCA và soạn báo cáo IEEE.
+- SHA nộp KT1 và KT2 trong github
+
+## 0. Nối Bài kiểm tra 1 và 2
+### 0.1. Truy vết cam kết
+| Cam kết | Nguồn (KT1 mục… / KT2 mục…) | Nội dung đã cam kết | Hiện trạng | Bằng chứng |
+|---|---|---|---|---|
+| Bài toán (quần thể, X, Y) | KT1 Phần I | 28 đối tượng (10 khỏe, 10 thiếu máu, 8 xuất huyết; 34 bản ghi), ma trận `930 kênh × 17 tần số` (5–2000 Hz); 2 bài toán nhị phân: Task A (`healthy` vs. `stroke`) và Task B (`ischaemia` vs. `haemorrhage`). | Đạt | `data/processed/eit_clean.npz`, `176060_N11...docx` Tables I–II |
+| Metric chính + lý do FP/FN | KT1 Phần I | Chọn **patient-level ROC-AUC** vì FN nghiêm trọng hơn nhiều so với FP (đặc biệt bỏ sót xuất huyết dẫn đến dùng nhầm tiêu sợi huyết) và dữ liệu có bản ghi lặp; bổ sung Sens, Spec, BalAcc, Brier_std, CITL, slope, DCA. | Đạt | `05_calibration_dca.ipynb`, Tables V–VIII |
+| Gap G1 (rò rỉ & selection bias) | KT1 II.2 / KT2 A3 | Chống rò rỉ theo cấp bệnh nhân (`4-fold × 10` lặp và `5-fold nested CV`), kiểm định đa giả thuyết bằng `max-T permutation test` (100 lần). | Đạt | `cv_folds.csv`, Tables V–VII, Fig. 15 |
+| Gap G2 (nhiễu tham chiếu) | KT1 II.2 / KT2 A3 | Kiểm soát 5 BN đột quỵ dùng tham chiếu bên (`Left/Right`) so với 10/10 khỏe dùng `Middle`; tách `A_mid` (`n=23`), `B_mid` (`n=13`) và tạo đặc trưng bất biến tham chiếu (`refdiff`, `region_c`, `chan_c`). | Đạt | `01_eda.ipynb`, Fig. 9, Tables V–VI |
+| Gap G3 (calibration & DCA) | KT1 II.2 / KT2 A3 | Đánh giá đầy đủ hiệu chuẩn xác suất và lợi ích ròng lâm sàng (DCA) thay vì chỉ báo cáo Accuracy. | Đạt | `05_calibration_dca.ipynb`, Table VIII, Fig. 17 |
+| Baseline | KT1 II.2 | 5 họ mô hình gọn nhẹ: `LR` (`C=0.3`), `SVM_RBF` (`C=1.0`), `RF` (40 trees, `max_depth=3`, `min_samples_leaf=2`), `MLP_1layer` (8 tanh, `α=1.0`), `ELM` (64 nút + L2 `LR`, `C=0.1`). | Đạt | `results/`, Table V |
+| Cách chia tập / leakage | KT1 Phần IV | Chia `Patient-stratified 4-fold CV` (×10) và `5-fold nested CV` (×5); mọi bước học từ dữ liệu (`median imputation`, `RobustScaler`, `PCA`) đóng gói trong `EITFeatureBuilder` chỉ fit trên Train. | Đạt | `src/*.py`, `cv_folds.csv` |
+| Giảm nguy cơ PROBAST+AI | KT2 C3 | Tách `A_mid`/`B_mid`; lọc 5 kênh nhiễu độc lập nhãn; loại biến số kênh thiếu khỏi X; giữ regularization mạnh và kết luận thận trọng với `n=28`. | Đạt một phần (chưa có cohort đa trung tâm và chưa kiểm chứng phần cứng 5 kênh nhiễu) | `src/*.py`, Tables V–VIII |
+
+### 0.2. Sổ thay đổi và đính chính
+| # | Thay đổi / đính chính | So với (KT1/KT2, mục) | Lý do | Bằng chứng (SHA, file) |
+|---|---|---|---|---|
+| 1 | Thống nhất phiên bản/DOI của Wei et al. (2021 vs. 2026) và McDermott et al. (2018 vs. 2020) | KT1 II.1 / KT2 A2 | Trong KT1/KT2 có sự khác nhau giữa danh mục tham khảo (`IEEE Trans. Magn. 2021`, `PLoS ONE 2018`) và bảng ma trận (`2026`, `Physiol. Meas. 2020`).
+| 2 |
+| 3 | Bỏ họ tên đầy đủ ở header báo cáo và markdown nộp GitHub | KT1 header / KT2 header | Tuân thủ quy tắc ẩn danh repo công khai vĩnh viễn (`MSSV`/alias). | `report/bai_kiem_tra/README.md` |
+| 4 | Đính chính trạng thái `95% CI` của ROC-AUC và Brier_std | KT2 B1 / C4 | Báo cáo hiện tại mới có `SD` qua các fold/lần lặp và `95% CI` cho Accuracy của `LR + refdiff` (`39%–77%`), chưa tính `95% CI` bootstrap cho toàn bộ AUC/Brier/slope. | `176060_N11...docx`, Tables V, VII, VIII |
+
+## A. Pipeline end-to-end và tái lập
+### A1. Bản đồ pipeline
+```mermaid
+flowchart LR
+  A[Dữ liệu gốc Goren et al.: EITDATA.json, EITSETTINGS.json, EIT_Patient_Summary.csv] --> B[01_eda.ipynb: Kiểm tra missing, nhiễu & confounding tham chiếu]
+  B --> C[Lọc độc lập nhãn: giữ 905/930 kênh, ẩn 5 kênh nhiễu -> 901 kênh sạch]
+  C --> D[eit_clean.npz + cv_folds.csv: Chia tập patient-level]
+  D --> E[EITFeatureBuilder: fit median impute, RobustScaler, PCA trên Train]
+  E --> F[5 mô hình gọn: LR, SVM_RBF, RF, MLP_1layer, ELM]
+  F --> G[10x 4-fold CV + max-T permutation 100 lần + 5-fold Nested CV]
+  G --> H[05_calibration_dca.ipynb: Brier_std, CITL, slope, DCA]
+  H --> I[Bảng I–VIII & Hình 1–17 trong báo cáo IEEE]
+```
+
+| Bước | Script / notebook | Đầu vào | Đầu ra (file, checksum) | Nhánh | Phụ trách |
+|---|---|---|---|---|---|
+| 1. EDA & kiểm tra confounding | `01_eda.ipynb` | `data/raw/EITDATA.json`, `EITSETTINGS.json`, `EIT_Patient_Summary.csv` | Hình 1–9, Tables I–IV | `gd2-eda` | `2414840` |
+| 2. Tiền xử lý độc lập nhãn & lưu dữ liệu sạch | `src/*.py` | `data/raw/*` | `data/processed/eit_clean.npz`, | `gd3-preprocess` | `2414840` |
+| 3. Chia fold theo bệnh nhân  `eit_clean.npz` | `cv_folds.csv` | `gd3-preprocess` | `2414840` |
+| 4. Huấn luyện lưới 25 cấu hình & `max-T` | `02_`–`04_*.ipynb` | `eit_clean.npz`, `cv_folds.csv` | `results/` (Tables V–VI, Figs. 13–15) | `gd4-baseline` / `gd5-proposed-model` | `2414840`, `2414844` |
+| 5. Nested CV so sánh Wei et al. | `eit_clean.npz`, `cv_folds.csv` | `results/` (Table VII, Fig. 16) | `gd5-proposed-model` | `2414844` |
+| 6. Calibration & DCA | `05_calibration_dca.ipynb` | `eit_clean.npz`, `cv_folds.csv` | `results/` (Table VIII, Fig. 17) | `gd6-evaluation-xai` | `2414844` |
+
+### A2. Điểm kiểm soát
+| Bước phụ thuộc dữ liệu | Fit trên tập nào | `file:dòng` |
+|---|---|---|
+| Median imputation (channel × frequency cho 0.212% ô thiếu) | Chỉ tập Train trong từng fold (`EITFeatureBuilder`) |
+| `RobustScaler` | Chỉ tập Train trong từng fold (`EITFeatureBuilder`) |
+| `PCA` (nén `chan_c` 15,317 chiều → 5 thành phần) | Chỉ tập Train trong từng fold (`EITFeatureBuilder`) |
+| Lọc 5 kênh nhiễu lặp lại (562, 263, 566, 295, 231) | Độc lập nhãn, tính `|z_rob| > 3.5` trên từng bản ghi/tần số (ngưỡng `≥5` bản ghi) |
+| Chọn siêu tham số (lưới 25 cấu hình) | Outer fold cố định kèm `max-T` (100 lần hoán vị) hoặc inner loop (3-fold) trong Nested CV | 
+| SMOTE / Oversampling | Không áp dụng — tỷ lệ mất cân bằng mức bệnh nhân thấp (`1.25` ở Task B, `1.80` ở Task A); chỉ dùng `class_weight='balanced'` ở bước dò lưới. | Không áp dụng |
+
+```python
+train_ids, val_ids, test_ids = set(train_patient_ids), set(val_patient_ids), set(test_patient_ids)
+assert train_ids.isdisjoint(test_ids), "DATA LEAKAGE DETECTED: Train/Test overlap!"
+assert train_ids.isdisjoint(val_ids),  "DATA LEAKAGE DETECTED: Train/Val overlap!"
+assert val_ids.isdisjoint(test_ids),   "DATA LEAKAGE DETECTED: Val/Test overlap!"
+```
+- **T0 và các biến có tại T0:** T0 là thời điểm thực hiện phép đo MF-EIT tại đơn vị cấp cứu đột quỵ. Biến có tại T0: ma trận điện áp biên EIT `930 kênh × 17 tần số` (đã lọc còn 901 kênh sạch) và thông tin vị trí điện cực tham chiếu (chỉ dùng để phân tầng kiểm soát confounding `A_mid`/`B_mid`, không đưa vào vector X). Biến **không** đưa vào mô hình để tránh leakage: số lượng kênh bị loại (`RemovedChannels`, vì 0.00% ở nhóm khỏe vs. 0.55%–1.08% ở nhóm đột quỵ) và nhãn chẩn đoán CT/MRI.
+- **Ngưỡng quyết định chọn trên tập nào (`file:dòng`):** Không tối ưu ngưỡng hậu kiểm trên tập test; dùng ngưỡng mặc định của bộ phân loại cho Accuracy/Sens/Spec và khảo sát toàn dải ngưỡng `p_t` trong phân tích DCA (`05_calibration_dca.ipynb`)
+
+### A3. Tái lập từ clone sạch
+
+| Chỉ số | KT2 B1 | Báo cáo hiện tại | Chạy lại (ngày, SHA) | Chênh lệch và lý do |
+|---|---|---|---|---|
+| `A_all` (`spectrum + SVM_RBF`, 10×4-fold) | AUC `0.720 ± 0.061` | AUC `0.720 ± 0.061` |
+| `A_mid` (`chan_c + LR`, 10×4-fold) | AUC `0.751 ± 0.050` | AUC `0.751 ± 0.050` |
+| `B_all` (`spectrum + RF`, 10×4-fold) | AUC `0.804 ± 0.040` | AUC `0.804 ± 0.040` |
+| `B_mid` (`refdiff + ELM`, 10×4-fold) | AUC `0.838 ± 0.041` | AUC `0.838 ± 0.041` | 
+| `B_all` (`LR + refdiff`, 5-fold cố định) | Acc `58.3 ± 26.5%`, AUC `0.570` | Acc `58.3 ± 26.5%`, AUC `0.570`|
+| `B_all` (Nested CV 5×3) | Acc `47.3 ± 26.1%`, AUC `0.485` | Acc `47.3 ± 26.1%`, AUC `0.485` |
+
+## B. Review
+### B1. Review tự động
+- SHA được review: `<TODO: 40 ký tự>` · Ngày chạy: `<TODO: DD/MM/2026>` · Lệnh: `python3 scripts/validate_submission.py submissions/EIT_STROKE_N11` và `python3 scripts/review_project.py submissions/EIT_STROKE_N11 --milestone m4 --online`
+| Tiêu chí (M1–M4, FINAL) | 🟢/🟡/🔴 | Ghi chú |
+|---|---|---|
+| M1 | `<TODO>` | `<TODO>` |
+| M2 | `<TODO>` | `<TODO>` |
+| M3 | `<TODO>` | `<TODO>` |
+| M4 | `<TODO>` | `<TODO>` |
+| FINAL | `<TODO>` | `<TODO>` |
+
+### B2. Xử lý phát hiện
+| Mã check | Mức (❌/⚠️) | `file:dòng` | Lỗi thật / dương tính giả | Hành động (SHA sửa / giải trình) | Người xử lý | Kết quả review lại |
+|---|---|---|---|---|---|---|
+| `<TODO: điền từ output review_project.py>` | | | | | | |
+
+### B3. Review nội bộ qua PR
+| PR (link) | Tác giả | Reviewer | Nội dung review chính | Commit sửa | Bài học |
+|---|---|---|---|---|---|
+| `<TODO: PR #1 giữa các nhánh gd>` | `2414840` | `2414844` | | | |
+| `<TODO: PR #2 giữa các nhánh gd>` | `2414844` | `2414840` | | | |
+
+### B4. Biomedical Reproducibility Checklist
+| Mục | Đạt / Chưa | Bằng chứng | Kế hoạch nếu Chưa |
+|---|---|---|---|
+| Dữ liệu được phép dùng; nguồn, phiên bản, link; không định danh | Đạt | Goren et al. (2018), Zenodo `10.5281/zenodo.1199523`, ẩn danh hoàn toàn | Thêm file SHA-256 dữ liệu gốc |
+| Chia theo bệnh nhân + assert | Đạt | `cv_folds.csv` và đoạn `assert isdisjoint` trong `<TODO: file:dòng>` | — |
+| Scaler/Imputer/chọn đặc trưng/SMOTE chỉ fit trên Train | Đạt | `EITFeatureBuilder` (`median`, `RobustScaler`, `PCA` fit trên Train); không dùng SMOTE | — |
+| Cố định random seed | Đạt | `seed = 42` trong các notebook/script | — |
+| `requirements.txt` cố định phiên bản; README có lệnh tái lập | `<TODO: Đạt/Chưa>` | `<TODO: đường dẫn requirements.txt>` | Ghim `==` toàn bộ thư viện |
+| Sens, Spec, F1, ROC-AUC, PR-AUC + 95% CI | Chưa | Đã có Sens, Spec, BalAcc, ROC-AUC, Brier_std, CITL, slope; thiếu F1, PR-AUC và 95% CI đầy đủ | Bổ sung F1, PR-AUC và bootstrap 95% CI trước Final |
+| XAI + phân tích lỗi | Chưa | Mới phân tích lỗi do điện cực tham chiếu bên và 5 kênh nhiễu (Figs. 9–11) | Bổ sung bảng phân tích ca dự đoán sai / hệ số LR trước Final |
+| Số liệu truy vết được tới output | Đạt | Tables I–VIII khớp output từ `01_eda.ipynb`–`05_calibration_dca.ipynb` | Đồng bộ tên file kết quả trong `results/` |
+| Trích dẫn có trong `.bib`, DOI đã xác minh | Chưa | Cần kiểm tra `--online` và đồng nhất năm/DOI của Wei et al. và McDermott et al. | Sửa `.bib` và chạy kiểm DOI trước Final |
+| AI Disclosure + `docs/ai_disclosure_log.md` | Chưa | Đã có mục AI Usage ở KT1/KT2/KT3 | Tạo và cập nhật `docs/ai_disclosure_log.md` |
+
+### B5. Review lại y văn
+- **Bài thêm / bỏ giữa KT1 và KT2, lý do:** KT1 có 7 bài báo chính trong ma trận; KT2 A2 giữ nguyên 7 bài đó, bổ sung Goren et al. (2018) thành bài #8 (dữ liệu gốc của nhóm) và để trống `<TODO>` 2 dòng (#9, #10) cần bổ sung trước Final. Lưu ý sự khác biệt phiên bản cần rà soát lại PDF: Wei et al. (`2021` trong References vs. `2026` trong bảng ma trận) và McDermott et al. (`2018` PLoS ONE vs. `2020` Physiol. Meas.).
+| # bài | Số liệu trong ma trận | Vị trí trong PDF gốc | Khớp? |
+|---|---|---|---|
+| `<TODO: chọn ngẫu nhiên 3 số liệu>` | | | |
+- **Cách chọn ngẫu nhiên 3 số liệu:** `<TODO: ví dụ python3 -c "import random; random.seed(42); print(random.sample(..., 3))">`
+- **Kết quả kiểm DOI (`--online`):** `<TODO: kết quả từ review_project.py --online>`
+- **So sánh với y văn bằng kết quả cuối, các điểm không công bằng:** Trên `B_all` (`n=18`), `LR + refdiff` cố định đạt Acc `58.3 ± 26.5%` (AUC `0.570`) và Nested CV đạt `47.3 ± 26.1%` (AUC `0.485`), thấp hơn nhiều so với DNN của Wei et al. (`87.8 ± 11.4%`) và SVM của McDermott et al. (`85.0%`). Phép so sánh **không công bằng** vì: (1) Wei et al. dùng 3–60 frame thô/bệnh nhân (22 BN), còn dữ liệu công khai Goren et al. chỉ có bản trung bình theo phiên (18 BN); (2) Wei et al. chọn độ sâu mạng trực tiếp trên 5 outer folds (thiếu nested CV); (3) McDermott et al. (2020) nhân bản 34 bản ghi qua 18 CT mesh mà không nêu rõ gom nhóm bệnh nhân; (4) các bài trước không kiểm soát vị trí điện cực tham chiếu bên và không chạy `max-T` hay calibration/DCA.
+
+## C. Quản lý dự án
+### C1. Kế hoạch so với thực tế
+| Việc | Phụ trách | Mốc | Ngày dự kiến (KT2) | Ngày xong | Bằng chứng | Lệch (ngày) + lý do |
+|---|---|---|---|---|---|---|
+| EDA, phát hiện confounding tham chiếu & lọc 5 kênh nhiễu | `2414840` | M2 / M3 | `01_eda.ipynb`, Tables I–IV |
+| Chạy lưới 25 cấu hình (10×4-fold CV), `max-T` & 5-fold Nested CV | `2414844` | M3 week 10 | `results/`, Tables V–VII |
+| Đánh giá calibration (`Brier_std`, CITL, slope) & DCA | `2414844` | M3 week 10 | `05_calibration_dca.ipynb`, Table VIII | 
+| Bổ sung đủ ≥10 bài Q1/Q2 trong A2, thống nhất DOI/năm | Cả nhóm | M4 week 12 | Xong | KT2 A2 / KT3 B5 |
+| Tính SHA-256 dữ liệu gốc, đẩy code lên `gd5`/`gd6` | `2414840` | M4 week 12 |
+| Hoàn thiện báo cáo IEEE, slide & checklist TRIPOD+AI | Cả nhóm | Final week 15 | Xong |
+### C2. Kỷ luật Git
+
+
+### C3. Vai trò và đóng góp
+| Vai trò CRediT | MSSV/alias | Sản phẩm chính | Bằng chứng | Khác KT1? |
+|---|---|---|---|---|
+| Conceptualization & Supervision | `GVHD` | Định hướng nghiên cứu, phản biện báo cáo IEEE | `176060_N11...docx` | Không |
+| Data curation & Software | `2414840` | `01_eda.ipynb`, tiền xử lý EIT, `eit_clean.npz`, `cv_folds.csv`, `Data Steward` | Không (bổ sung vai trò `Data Steward`) |
+| Methodology, Formal analysis & Writing | `2414844` | Tổng quan y văn, kiểm định `max-T`, calibration, DCA, báo cáo IEEE | Không |
+| Validation & Review | Cả nhóm | Review chéo PR nội bộ, chạy `validate_submission.py` / `review_project.py` | Bổ sung ở KT3 |
+
+### C4. Rủi ro và nhật ký quyết định
+| Rủi ro (KT2 B5) | Điều đã xảy ra | Cách xử lý | Bằng chứng |
+|---|---|---|---|
+| Cỡ mẫu nhỏ (`n=28`, 8 ca xuất huyết) | Không cấu hình nào đạt `p_maxT < 0.05` (`0.089`–`0.277`); CI rộng `±20–30%`. | Không ép mô hình phức tạp hơn; báo cáo kết quả âm tính trung thực kèm phân tích confounding & calibration. | Tables VI–VIII |
+| Thiếu frame thô và biến nhân khẩu học | Không tái lập trực tiếp frame-level của Wei et al., không kiểm tra bias tuổi/giới tính. | Nêu rõ là giới hạn chính trong Section IV.E và không so sánh ngang con số `87.8%`. | `176060_N11...docx`, Section IV.E |
+
+| Ngày | Quyết định | Phương án đã cân nhắc | Lý do chọn | Bằng chứng |
+|---|---|---|---|---|
+| Chia tập patient-stratified 4-fold (×10) + 5-fold nested CV | Record-level random split vs. Patient-level split | Khoảng cách PCA nội bệnh nhân (`55.1`) nhỏ hơn 2.5× giữa các bệnh nhân (`138.3`); record split gây leakage nặng. | Fig. 8, `cv_folds.csv` |
+| Giữ 34 bản ghi, ẩn 5 kênh nhiễu lặp lại (`≥5` bản ghi) | Xóa 10 bản ghi thiếu kênh vs. Lọc kênh | Cả 10 bản ghi thiếu đều thuộc nhóm đột quỵ; xóa sẽ làm mất 35.7% ca đột quỵ và gây thiên lệch chọn mẫu. | Figs. 2, 10–11 |
+| Dùng `refdiff` và `chan_c` thay cho tỉ số tần số | Chia tỉ số `V(f)/V(2000Hz)` vs. Hiệu `V(f)-V(2000Hz)` | Điện áp cắt qua 0 ở 2000 Hz trong 3/34 bản ghi, làm phép chia mất ổn định số học. | Section III.B |
+
+- **Rủi ro còn lại đến Final:** Chưa đủ 10 bài báo sạch trong ma trận A2; chưa hoàn tất bảng tick TRIPOD+AI và `95% CI` bootstrap cho toàn bộ AUC/Brier/slope.
+
+## D. Quản lý dữ liệu nghiên cứu
+### D1. Vòng đời dữ liệu
+| Giai đoạn / lớp ngang | Nhóm đã làm gì | Bằng chứng | Khoảng trống |
+|---|---|---|---|
+| 1. Lập kế hoạch / DMP | Xác định mục tiêu, biến X/Y, nguồn Goren et al. (2018) từ KT1 | KT1 Phần I & III | Chưa có file `dmp.json` (maDMP) |
+| 2. Thu thập | Tải bộ dữ liệu mở gồm 3 file gốc (`EITDATA.json`, `EITSETTINGS.json`, `EIT_Patient_Summary.csv`) | `data/raw/` | Chưa lưu ngày tải & SHA-256 trong repo |
+| 3. Xử lý và làm sạch | Lọc kênh thiếu (giữ 905/930), phát hiện & ẩn 5 kênh nhiễu lặp lại (`|z_rob| > 3.5`), giữ 901 kênh sạch | `01_eda.ipynb`, `eit_clean.npz` | Chưa kiểm chứng phần cứng nguyên nhân 5 kênh nhiễu |
+| 4. Chuẩn hóa | Tạo 5 tập đặc trưng cố định (`spectrum`, `refdiff`, `region`, `region_c`, `chan_c`) và `cv_folds.csv` | `src/*.py`, `cv_folds.csv` | Chưa chuẩn hóa cột text `Stroke to EIT Interval` |
+| 5. Phân tích và tái lập | Chạy 10×4-fold CV, `max-T`, 5-fold nested CV, calibration & DCA với `seed = 42` | `01_`–`05_*.ipynb`, `results/` | Thiếu `requirements.txt` ghim chặt toàn bộ và 95% CI bootstrap |
+| 6. FAIR và chia sẻ | Dùng nguồn có DOI Zenodo `10.5281/zenodo.1199523`, lưu báo cáo không chứa PII/PDF bản quyền | KT2 C1, `report/bai_kiem_tra/` | Chưa xuất datasheet thành file riêng |
+| 7. Lưu trữ và hủy an toàn | Dữ liệu công khai đã ẩn danh, lưu song song trên Drive nhóm `04 Datasets/` và local | Chưa ghi quy trình kiểm tra toàn vẹn định kỳ |
+| Lớp ngang: quản trị | Tuân thủ quy định thư mục `submissions/EIT_STROKE_N11/` và nguyên tắc SSoT Drive | Repo `hmyt-project` | Cần hoàn tất PR nội bộ giữa các nhánh |
+| Lớp ngang: bảo mật, riêng tư | Chỉ dùng dữ liệu đã ẩn danh (`Subject_01b`, `Patient_01`...); ẩn họ tên thành viên trên GitHub | KT2 C1, `README.md` | Cần rà soát toàn bộ commit cũ trước Final |
+| Lớp ngang: pháp lý, đạo đức | Dữ liệu mở *Scientific Data* (Nature), nghiên cứu thứ cấp miễn phê duyệt đạo đức mới | Ethics statement (`176060_N11...docx`) | Cần ghi rõ giấy phép CC-BY từ trang Zenodo |
+| Lớp ngang: Data Steward | Phân công `2414840` phụ trách dữ liệu, kiểm tra phiên bản & SHA-256 | C3 bảng vai trò | Cần issue ghi nhận kiểm tra định kỳ |
+
+### D2. DMP rút gọn (≤ 2 trang)
+1. **Loại dữ liệu:**
+   - *Dữ liệu thô:* `EITDATA.json` (34 bản ghi × 930 kênh × 17 tần số, float64), `EITSETTINGS.json` (17 tần số, tọa độ 33 điện cực, cấu hình 930 kênh), `EIT_Patient_Summary.csv` (vị trí điện cực tham chiếu, kích thước tổn thương, khoảng thời gian đột quỵ–EIT).
+   - *Dữ liệu dẫn xuất:* `data/processed/eit_clean.npz` (34 × 901 × 17 kênh sạch), `cv_folds.csv` (bảng chia fold theo `patient_id`), bảng/hình kết quả trong `results/`.
+2. **Công cụ, phần mềm, mã nguồn:** Python 3.12, Jupyter, `numpy`, `pandas`, `scikit-learn`, `matplotlib`, `seaborn` (phiên bản chi tiết cố định trong `requirements.txt`). Mã nguồn lưu trong `src/` và `01_eda.ipynb`–`05_calibration_dca.ipynb`.
+3. **Chuẩn dữ liệu:** Không áp dụng chuẩn WFDB/DICOM/HL7 FHIR/ICD-10 vì bộ dữ liệu gốc Goren et al. (2018) phát hành ở định dạng JSON/CSV riêng (ScouseTom MF-EIT) và không kèm mã bệnh ICD hay nhân khẩu học. Hệ quả: giảm khả năng liên thông tự động với EHR/PACS bệnh viện; phải duy trì từ điển biến và script đọc riêng.
+4. **Bảo tồn, kho lưu trữ, thời hạn:** Dữ liệu thô lưu trên Google Drive nhóm (`04 Datasets/`), có DOI gốc tại Zenodo (`10.5281/zenodo.1199523`). Code, notebook, `cv_folds.csv` và báo cáo lưu trên GitHub fork (`hmyt-project`). Đồng bộ báo cáo sang Drive `02 Report/Bai kiem tra/`. Sau khi kết thúc học phần, dữ liệu vẫn giữ theo giấy phép mở gốc (không thuộc diện dữ liệu hạn chế phải hủy theo DUA).
+5. **Truy cập, tái sử dụng, quyền riêng tư:** Dữ liệu truy cập mở, đã khử định danh hoàn toàn (mã giả `Subject_xx`, `Patient_xx`, không tên/ngày sinh/ảnh mặt). Rủi ro tái định danh đặc thù thấp, nhưng vẫn tránh ghép nối với thông tin lâm sàng ngoài để truy ngược danh tính ở cohort nhỏ `n=28`. Không commit PDF bài báo tham khảo có bản quyền lên GitHub.
+6. **Giám sát thực hiện:** `2414840` đảm nhiệm vai trò `Data Steward`, kiểm tra tính toàn vẹn (`SHA-256`, `assert isdisjoint`), chạy `validate_submission.py` trước mỗi mốc nộp và ghi nhận qua Issue tuần trên GitHub.
+
+### D3. Protocol – DMP – CRF và từ điển dữ liệu
+| Vai trò | Tài liệu của nhóm (đường dẫn) |
+|---|---|
+| Protocol | `report/bai_kiem_tra/kiem_tra_lan_1.pdf` và `176060_N11...docx` |
+| DMP | Mục D2 của file `report/bai_kiem_tra/kiem_tra_lan_3.md` này |
+| CRF / bảng biến | `data/raw/EIT_Patient_Summary.csv` và `EITSETTINGS.json` |
+
+| Tên biến | Định nghĩa | Kiểu | Đơn vị | Miền giá trị / mã hóa | Có tại T0? | Nguồn (cột/thẻ gốc) | % thiếu |
+|---|---|---|---|---|---|---|---|
+| `patient_id` | Mã định danh ẩn danh đối tượng | string | — | `Subject_01`–`10`, `Patient_01`–`26` (28 BN) | Có | `EIT_Patient_Summary.csv` | 0% |
+| `record_id` | Mã bản ghi (6 BN có `a`/`b`) | string | — | 34 bản ghi | Có | `EITDATA.json` | 0% |
+| `group` / nhãn `Y` | Chẩn đoán lâm sàng CT/MRI | category | — | `healthy` (10), `ischaemia` (10), `haemorrhage` (8) | Không (nhãn) | `EIT_Patient_Summary.csv` | 0% |
+| `voltage` | Biên độ điện áp EIT chuẩn hóa | float64 | đơn vị chuẩn hóa | `−44.24` đến `+27.25` (`34×930×17`) | Có | `EITDATA.json` | 0.54% thô (`171` cặp record-kênh); 0.212% sau lọc |
+| `frequency` | Tần số dòng kích thích xoay chiều | float | Hz | 17 mức: `5`–`2000` Hz | Có | `EITSETTINGS.json` | 0% |
+| `Reference` | Vị trí điện cực tham chiếu | category | — | `Middle` (23 BN), `Left`/`Right` (5 BN) | Có (chỉ kiểm soát) | `EIT_Patient_Summary.csv` | 0% |
+| `RemovedChannels` | Danh sách kênh bị loại lúc đo | list[int] | chỉ số 1-based | 10/34 bản ghi bị loại (tối đa 38 kênh) | Loại khỏi X (leakage) | `EITDATA.json` | 0% |
+| `Stroke to EIT Interval` | Thời gian từ khởi phát đến đo EIT | string | giờ/ngày | `'24 hours'`, `'2-3 days'`, `'>6 day'` | Có (không dùng) | `EIT_Patient_Summary.csv` |
+
+### D4. Truy vết nguồn gốc
+- **Sơ đồ luồng số lượng (n bệnh nhân / n mẫu):**
+  - Dữ liệu gốc: `28` bệnh nhân / `34` bản ghi (`10` healthy, `14` ischaemia từ 10 BN, `10` haemorrhage từ 8 BN), `930` kênh × `17` tần số.
+  - Bước lọc kênh thiếu (`≥90%` bản ghi): giữ `28` BN / `34` bản ghi; `905/930` kênh.
+  - Bước ẩn kênh nhiễu lặp lại (`562, 263, 566, 295, 231`): giữ `28` BN / `34` bản ghi; `901/930` kênh (`0.212%` ô thiếu).
+  - Chia bài toán: `A_all` (`n=28`), `A_mid` (`n=23`, loại 5 BN tham chiếu bên), `B_all` (`n=18`), `B_mid` (`n=13`, loại 5 BN tham chiếu bên).
+  - Khớp với KT1 và KT2 B1: khớp hoàn toàn (cùng `n=28`, `23`, `18`, `13`).
+- **Phiên bản + checksum (so với KT2 C1):** DOI Zenodo `10.5281/zenodo.1199523` (không đổi so với KT2 C1); SHA-256: `<TODO: điền mã băm thật từ shasum -a 256 data/raw/*>`.
+
+| Quyết định làm sạch | Số mẫu bị ảnh hưởng | `file:dòng` | Lý do |
+|---|---|---|---|
+| Giữ lại cả 34 bản ghi dù 10 bản ghi thiếu kênh | 10 bản ghi (đều đột quỵ, tối đa 4.09% ở `Patient_25a`) | Tránh xóa mất 35.7% ca đột quỵ gây thiên lệch chọn mẫu |
+| Ẩn 5 kênh nhiễu lặp lại (`562, 263, 566, 295, 231`) | 5 kênh × 34 bản ghi (`170` cặp) | Ngoại lai `|z_rob| > 3.5` lặp trên 5–8 bản ghi, ở xa điện cực bơm dòng (`15.7–17.9 cm`) |
+| Loại `RemovedChannels` khỏi đặc trưng X | Toàn bộ 34 bản ghi | Tương quan trực tiếp với nhãn (`0.00%` ở khỏe vs. `0.55–1.08%` ở đột quỵ) |
+
+### D5. Lỗi thượng nguồn
+- **Lỗi:** Nhiễu hệ thống từ vị trí điện cực tham chiếu bất đối xứng (`Left`/`Right` ở 5 bệnh nhân đột quỵ `Patient_01, 04, 03, 05, 06` so với `Middle` ở 10/10 người khỏe).
+- **Phát hiện ở đâu, khi nào:** Giai đoạn EDA (`01_eda.ipynb`, Fig. 9) khi đối chiếu outlier trên PCA (`Patient_01 |z_rob|=3.65`, `Patient_03 |z_rob|=4.00`) với `EIT_Patient_Summary.csv`.
+- **Gốc ở giai đoạn:** Giai đoạn (2) Thu thập dữ liệu trong vòng đời dữ liệu.
+- **Chi phí sửa:** Phải tách thêm 2 tập con phân tích (`A_mid`, `B_mid`), thiết kế thêm đặc trưng chuẩn hóa theo cặp bơm dòng (`region_c`, `chan_c`) và chạy lại toàn bộ lưới 25 cấu hình + `max-T` + calibration/DCA.
+- **Mục DMP lẽ ra đã chặn:** Mục D2.3 (Chuẩn dữ liệu/quy trình thu thập) và D3 (Từ điển dữ liệu ghi rõ biến `Reference` và yêu cầu phân tầng trước khi huấn luyện).
+
+## E. Tổng hợp và tự thẩm định
+### E1. Chuỗi lập luận
+| Câu hỏi (KT1) | Gap | Phương pháp | Kết quả (metric chính, 95% CI) | Hạn chế |
+|---|---|---|---|---|
+| Phân biệt khỏe vs. đột quỵ (`Task A`) & thiếu máu vs. xuất huyết (`Task B`) bằng MF-EIT không leakage | G1 (leakage/selection bias), G2 (confounding tham chiếu), G3 (thiếu calibration/DCA) | `Patient-stratified 4-fold CV` (×10), `EITFeatureBuilder`, 5 mô hình gọn, `max-T` (100 lần), `5-fold nested CV`, `DCA` | `A_all` AUC `0.720 ± 0.061` (`p_maxT=0.168`); `A_mid` AUC `0.751 ± 0.050` (`p_maxT=0.089`); `B_all` AUC `0.804 ± 0.040` (`p_maxT=0.218`); `B_mid` AUC `0.838 ± 0.041` (`p_maxT=0.277`); `B_all` 5-fold `LR+refdiff` Acc `58.3 ± 26.5%` (95% CI `39%–77%`), Nested CV `47.3 ± 26.1%` | Cỡ mẫu rất nhỏ (`n=28`), chưa có `95% CI` cho mọi chỉ số, thiếu frame thô |
+
+- **Kết quả có trả lời câu hỏi lâm sàng ở KT1 không:** Trả lời được ở mức **thẩm định phương pháp luận**: trên dữ liệu công khai `n=28` sau khi kiểm soát leakage và vị trí điện cực tham chiếu, **chưa có đủ bằng chứng thống kê** (`p_maxT = 0.089–0.277`) cho thấy phổ MF-EIT phân tách đáng tin cậy các nhóm chẩn đoán, và xác suất dự đoán chưa có lợi ích ròng dương ở ngưỡng thấp `p_t < 0.40`.
+
+### E2. PROBAST+AI lần 2
+| Miền | Nguy cơ ở KT2 | Nguy cơ hiện nay | Lý do thay đổi | Bằng chứng |
+|---|---|---|---|---|
+| Người tham gia và nguồn dữ liệu | High | High | Không đổi (cỡ mẫu `n=28`, đơn trung tâm, thiếu tuổi/giới tính, lệch vị trí tham chiếu) | `EIT_Patient_Summary.csv`, Fig. 9 |
+| Biến dự báo | Low–Unclear | Low–Unclear | Không đổi (vẫn chưa kiểm chứng phần cứng nguyên nhân 5 kênh nhiễu) | `01_eda.ipynb`, Figs. 10–11 |
+| Kết cục | Low | Low | Không đổi (nhãn CT/MRI độc lập, đã loại `RemovedChannels` khỏi X) | Section II.B |
+| Phân tích | Low (leakage) / High (sample size) | Low (leakage) / High (sample size) | Không đổi; cần thêm `95% CI` bootstrap và PR-AUC/F1 trước Final | Tables V–VIII |
+
+### E3. Ba điểm yếu lớn nhất
+| # | Điểm yếu | Bằng chứng | Ảnh hưởng tới kết luận | Sửa trước Final? |
+|---|---|---|---|---|
+| 1 | Cỡ mẫu rất nhỏ (`n=28`, 8 ca xuất huyết) | `p_maxT = 0.089–0.277`, CI Accuracy rộng `39%–77%` | Chưa thể kết luận dương tính; dễ bị selection bias nếu chọn top model | Không (giới hạn dữ liệu gốc) |
+| 2 | Thiếu `95% CI` bootstrap cho toàn bộ AUC/Brier/slope và thiếu F1/PR-AUC | Tables V, VIII chỉ có SD/ước lượng điểm | Giảm độ chặt chẽ theo chuẩn TRIPOD+AI | Có — bổ sung trước Final |
+| 3 | Ma trận y văn A2 chưa đủ 10 bài và chưa thống nhất năm/DOI của Wei & McDermott | KT2 A2, mục 0.2 | Thiếu độ đầy đủ phần tổng quan y văn | Có — bổ sung trước Final |
+
+## F. Khai báo dùng AI
+| Công cụ | Dùng cho phần nào | Nhóm đã kiểm chứng lại bằng cách nào |
+|---|---|---|
+| Google Gemini | Tổng hợp thông tin từ KT1, KT2 và báo cáo N11 sang khung Markdown `kiem_tra_lan_3.md` chuẩn GitHub | Đối chiếu toàn bộ số liệu AUC, Acc, Sens, Spec, `p_maxT`, `Brier_std`, CITL, slope, tên kênh/tần số với `ET4248E_Exam1_N11_2.docx` và `176060_N11...docx`;
